@@ -387,6 +387,11 @@
             cancel: "取消",
             importing: "匯入成功！重新載入中…",
             pill: "📋 進度匯入（貼上進度碼）",
+            reportTitle: "問題回報",
+            reportDesc: "遇到問題或有建議，點下方按鈕寄信給監製。",
+            reportBtn: "✉️ 寄信回報問題",
+            reportSubject: "煉獄家問題回報",
+            reportBody: "請描述遇到的問題（發生時間、畫面、操作步驟）：\n\n",
             close: "關閉"
           },
           ja: {
@@ -410,6 +415,11 @@
             cancel: "やめておく",
             importing: "読み込み成功！再読み込み中…",
             pill: "📋 セーブ読み込み（コードを貼る）",
+            reportTitle: "問題の報告",
+            reportDesc: "不具合やご意見があれば、下のボタンからメールで送ってね。",
+            reportBtn: "✉️ メールで報告する",
+            reportSubject: "煉獄家問題回報",
+            reportBody: "問題の内容を教えてください（発生時刻・画面・操作手順）：\n\n",
             close: "閉じる"
           }
         };
@@ -1081,6 +1091,27 @@
           return box;
         }
 
+        function buildReportBox(lang) {
+          var t = TEXT[lang];
+          var box = document.createElement("div");
+          box.className = "save-box";
+          box.setAttribute("data-report-box", lang);
+          var heading = document.createElement("h3");
+          heading.textContent = t.reportTitle;
+          var desc = document.createElement("p");
+          desc.className = "save-desc";
+          desc.textContent = t.reportDesc;
+          var link = document.createElement("a");
+          link.className = "save-primary";
+          link.style.cssText = "display:block;text-align:center;text-decoration:none;box-sizing:border-box;";
+          link.textContent = t.reportBtn;
+          link.href = "mailto:nanayin@gmail.com?subject=" + encodeURIComponent(t.reportSubject) + "&body=" + encodeURIComponent(t.reportBody);
+          box.appendChild(heading);
+          box.appendChild(desc);
+          box.appendChild(link);
+          return box;
+        }
+
         // ---- title-screen entry (restore before creating a character) ----
         // A full-width button inserted directly under the start / continue
         // button. One tap opens the backup modal, where the player pastes
@@ -1145,10 +1176,20 @@
             var tipsBox = ps[i].parentElement;
             if (!tipsBox || !tipsBox.parentElement) break;
             var existing = tipsBox.parentElement.querySelector(":scope > [data-save-box]");
-            if (existing && existing.getAttribute("data-save-box") === lang) break;
-            var box = buildSaveBox(lang);
-            if (existing) existing.replaceWith(box);
-            else tipsBox.after(box);
+            var box;
+            if (existing && existing.getAttribute("data-save-box") === lang) {
+              box = existing;
+            } else {
+              box = buildSaveBox(lang);
+              if (existing) existing.replaceWith(box);
+              else tipsBox.after(box);
+            }
+            var existingReport = tipsBox.parentElement.querySelector(":scope > [data-report-box]");
+            if (!existingReport || existingReport.getAttribute("data-report-box") !== lang) {
+              var reportBox = buildReportBox(lang);
+              if (existingReport) existingReport.replaceWith(reportBox);
+              else box.after(reportBox);
+            }
             break;
           }
           // Title: keep the import button directly under the start /
@@ -1213,6 +1254,30 @@ async function pull(){if(!user)return;const s=await getDoc(doc(db,"saves",user.u
 async function push(force){if(!user)return;const data=localStorage.getItem(KEY);if(!data||(!force&&data===lastSynced))return;st.textContent="同步中…";try{await setDoc(doc(db,"saves",user.uid),{data,updatedAt:serverTimestamp()});lastSynced=data;st.textContent="☁️ 已同步"}catch(e){st.textContent="同步失敗"}}
 const orig=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){orig.call(this,k,v);if(k===KEY&&user){clearTimeout(timer);timer=setTimeout(()=>push(),3000)}};
 onAuthStateChanged(auth,async u=>{user=u;btn.textContent=u?("登出 "+(u.displayName||"")):"Google 登入雲端存檔";st.textContent=u?"":"未登入：本機存檔";if(u)await pull()});
+</script>
+
+<script>
+(function(){
+ var KEY='fan-disclaimer-hide';
+ try{ if(localStorage.getItem(KEY)==='1') return; }catch(e){}
+ var ov=document.createElement('div');
+ ov.id='fanDisclaimer';
+ ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box';
+ ov.innerHTML='<div style="background:#fff8ec;color:#4a3220;max-width:420px;width:100%;border:3px solid #c0392b;border-radius:16px;padding:24px 22px;text-align:center;font-family:sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35)">'
+ +'<div style="font-size:20px;font-weight:bold;margin-bottom:14px">⚠️ 聲明 / お知らせ</div>'
+ +'<p style="font-size:16px;line-height:1.7;margin:0 0 12px">本遊戲是由粉絲構建，無營利行為，作品版權皆為原著所有。</p>'
+ +'<p style="font-size:15px;line-height:1.7;margin:0 0 18px">本ゲームはファンによる非営利の二次創作です。作品の著作権はすべて原作者に帰属します。</p>'
+ +'<label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;margin-bottom:16px;cursor:pointer"><input type="checkbox" id="fanDisclaimerChk" style="width:18px;height:18px">下次不再顯示 / 次回から表示しない</label>'
+ +'<button id="fanDisclaimerBtn" style="background:#c0392b;color:#fff;border:none;border-radius:999px;padding:12px 36px;font-size:16px;font-weight:bold;cursor:pointer">知道了 / わかりました</button>'
+ +'</div>';
+ function show(){ document.body.appendChild(ov);
+   document.getElementById('fanDisclaimerBtn').onclick=function(){
+     if(document.getElementById('fanDisclaimerChk').checked){ try{localStorage.setItem(KEY,'1');}catch(e){} }
+     ov.remove();
+   };
+ }
+ if(document.body) show(); else document.addEventListener('DOMContentLoaded',show);
+})();
 </script>
 </body>
 </html>
