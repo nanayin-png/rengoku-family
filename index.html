@@ -3,10 +3,10 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <meta name="rengoku-build" content="2026-12-21-ver31-3" />
+    <meta name="rengoku-build" content="2026-12-21-ver31-4" />
     <script>
 (function(){
-  var BUILD="2026-12-21-ver31-3";
+  var BUILD="2026-12-21-ver31-4";
   if(!/^https?:$/.test(location.protocol))return;
   var shown=false,checking=false;
   function show(remote){
@@ -1405,6 +1405,162 @@ new MutationObserver(add).observe(document.documentElement,{childList:true,subtr
       }
     }, 150);
   });
+})();
+</script>
+<script>
+(function () {
+  // Christmas-town locked preview (web/single-file overlay, same mechanism
+  // as the login / disclaimer / report overlays in this file).
+  // The game bundle itself only lists 新北耶誕城 during 12/24 0:00-12/26 0:00
+  // and already blocks departure outside that window. This overlay only
+  // adds a locked teaser card at the top of the date-place grid during
+  // 12/1 0:00-12/24 0:00 so players can look forward to it. It never
+  // selects or starts a date, and it removes itself once the real card
+  // appears (12/24) or the season ends (12/26 0:00). No other Christmas
+  // content (hats, gifts, story, outfits, BGM, topics) is touched.
+  function xmasPreviewState(now) {
+    var y = now.getFullYear();
+    if (now >= new Date(y, 11, 1) && now < new Date(y, 11, 24)) return "preview";
+    if (now >= new Date(y, 11, 24) && now < new Date(y, 11, 26)) return "open";
+    return "hidden";
+  }
+  window.__xmasPreviewState = xmasPreviewState;
+
+  var TEXT = {
+    zh: {
+      heading: "🎄 聖誕限定（預告）",
+      badge: "12/24〜12/26 0時限定",
+      title: "🎄 🔒 新北耶誕城",
+      desc: "12/24解鎖・聖誕限定・光之迴廊與巨大聖誕樹",
+      toast: "🔒 新北耶誕城是12/24到12/26 0時的聖誕限定喔，12/24解鎖後就能出發！"
+    },
+    ja: {
+      heading: "🎄 クリスマス限定（予告）",
+      badge: "12/24〜12/26 0時限定",
+      title: "🎄 🔒 新北耶誕城",
+      desc: "12/24に解放・クリスマス限定・光の回廊と巨大ツリー",
+      toast: "🔒 新北耶誕城は12/24から12/26 0時までのクリスマス限定だよ。12/24に解放されたら出発できるよ！"
+    }
+  };
+
+  var toastEl = null, toastTimer = 0;
+  function showToast(lang) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.id = "xmas-preview-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.style.cssText =
+        "position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);" +
+        "z-index:2147483646;background:#fff8ec;color:#5b2b1a;border:2px solid #2e7a4a;" +
+        "border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.35);" +
+        "font:700 16px/1.45 system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;" +
+        "text-align:center;display:none";
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = TEXT[lang].toast;
+    toastEl.style.display = "block";
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastEl.style.display = "none";
+    }, 2800);
+  }
+
+  function buildCard(lang) {
+    var wrap = document.createElement("div");
+    wrap.id = "xmas-preview-card";
+    wrap.style.cssText = "grid-column:1 / -1;display:flex;flex-direction:column;gap:2px";
+
+    var heading = document.createElement("p");
+    heading.style.cssText =
+      "margin:4px 0 2px;display:flex;align-items:center;gap:8px;" +
+      "font-size:13px;font-weight:700;color:#7a5c3e";
+    var line1 = document.createElement("span");
+    line1.setAttribute("aria-hidden", "true");
+    line1.style.cssText = "height:3px;flex:1;background:#e3cfa5";
+    var line2 = line1.cloneNode(false);
+    var headingText = document.createElement("span");
+    headingText.textContent = TEXT[lang].heading;
+    heading.append(line1, headingText, line2);
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-label", TEXT[lang].title + " " + TEXT[lang].desc);
+    btn.style.cssText =
+      "position:relative;display:flex;flex-direction:column;align-items:center;" +
+      "justify-content:center;gap:4px;min-height:72px;width:100%;padding:8px 6px;" +
+      "border:3px solid #eee3cc;background:#f7f0dd;color:#b3a284;font-weight:700;" +
+      "box-shadow:3px 3px 0 rgba(90,60,20,0.3);cursor:pointer;font-family:inherit";
+    var badge = document.createElement("span");
+    badge.style.cssText =
+      "position:absolute;right:4px;top:4px;border:1px solid #2e7a4a;background:#eaf7ee;" +
+      "padding:1px 4px;font-size:9px;line-height:1;color:#1f5c38";
+    badge.textContent = TEXT[lang].badge;
+    var title = document.createElement("span");
+    title.style.cssText = "font-size:14px;line-height:1.2";
+    title.textContent = TEXT[lang].title;
+    var desc = document.createElement("span");
+    desc.style.cssText = "text-align:center;font-size:10px;line-height:1.35;opacity:.9";
+    desc.textContent = TEXT[lang].desc;
+    btn.append(badge, title, desc);
+    btn.addEventListener("click", function () { showToast(lang); });
+
+    wrap.append(heading, btn);
+    wrap.dataset.lang = lang;
+    return wrap;
+  }
+
+  function findDateGrid() {
+    var els = document.querySelectorAll("p, div, span, h2, h3");
+    for (var i = 0; i < els.length; i++) {
+      var txt = (els[i].textContent || "").trim();
+      if (txt !== "どこへ行く？" && txt !== "去哪裡？") continue;
+      var grid = els[i].nextElementSibling;
+      if (grid && grid.querySelectorAll("button").length >= 3) {
+        return { grid: grid, lang: txt === "去哪裡？" ? "zh" : "ja" };
+      }
+    }
+    return null;
+  }
+
+  function scan() {
+    var state = xmasPreviewState(new Date());
+    var existing = document.getElementById("xmas-preview-card");
+    if (state !== "preview") {
+      if (existing) existing.remove();
+      return;
+    }
+    var found = findDateGrid();
+    if (!found) return;
+    // Never duplicate the real card if the bundle is already showing it.
+    var buttons = found.grid.querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) {
+      if (existing && existing.contains(buttons[i])) continue;
+      if ((buttons[i].textContent || "").indexOf("新北耶誕城") !== -1) {
+        if (existing) existing.remove();
+        return;
+      }
+    }
+    if (existing && existing.parentNode === found.grid &&
+        existing.dataset.lang === found.lang &&
+        found.grid.firstElementChild === existing) {
+      return;
+    }
+    if (existing) existing.remove();
+    found.grid.insertBefore(buildCard(found.lang), found.grid.firstChild);
+  }
+
+  var scanQueued = false;
+  function queueScan() {
+    if (scanQueued) return;
+    scanQueued = true;
+    window.setTimeout(function () { scanQueued = false; scan(); }, 250);
+  }
+  var observer = new MutationObserver(queueScan);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  // Re-check across midnight boundaries (12/24 unlock, 12/26 removal)
+  // even if the player keeps the game open without touching anything.
+  window.setInterval(scan, 30000);
+  queueScan();
 })();
 </script>
 </body>
